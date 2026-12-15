@@ -131,15 +131,14 @@ class DirectorySearch
 
         if ($request->getStatusCode() != 200) {
             $message = 'HTTP connection succeeded but no body. HTTP code was '.$request->getStatusCode();
-            if ($request->getBody() != null) {
-                $error = json_decode($request->getBody(), true);
+            // An empty body decodes to null, which leaves the default message in place.
+            $error = json_decode($request->getBody(), true);
 
-                // handle error based on returned format
-                if (! empty($error['errorMessage'])) {
-                    $message = $error['errorMessage'];
-                } elseif (! empty($error['fault']['faultstring'])) {
-                    $message = $error['fault']['faultstring'];
-                }
+            // handle error based on returned format
+            if (! empty($error['errorMessage'])) {
+                $message = $error['errorMessage'];
+            } elseif (! empty($error['fault']['faultstring'])) {
+                $message = $error['fault']['faultstring'];
             }
 
             $this->lastError = $message;
