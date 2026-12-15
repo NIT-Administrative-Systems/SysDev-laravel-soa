@@ -53,6 +53,10 @@ jobs:
         include:
           - php-versions: '8.6'
             experimental: true
+        exclude:
+          # Laravel 12's ArraySessionHandler does not implement create_sid(), which PHP 8.6 reports as an error.
+          - php-versions: '8.6'
+            laravel: '12.*'
 
     name: PHP ${{ matrix.php-versions }} - Laravel ${{ matrix.laravel }} (${{ matrix.stability }})
 
