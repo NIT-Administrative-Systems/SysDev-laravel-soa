@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [v12.0.2] - 2026-12-15
+### Fixed
+- The Entra ID OAuth callback now restarts the login flow when the authorization code has expired (`AADSTS70008`), instead of throwing a `ClientException`.
+
 ## [v12.0.1] - 2026-09-16
 ### Changed
 - The `docs/` folder is no longer included in published Packagist artifacts.

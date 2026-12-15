@@ -99,7 +99,11 @@ trait WebSSOAuthentication
              */
             if (
                 $e->getCode() === 400
-                && Str::contains($e->getMessage(), 'OAuth2 Authorization code was already redeemed')
+                && Str::contains($e->getMessage(), [
+                    'OAuth2 Authorization code was already redeemed',
+                    // The authorization code expired before it was redeemed
+                    'AADSTS70008:',
+                ])
             ) {
                 return redirect(route($this->oauth_redirect_route_name));
             }
