@@ -230,6 +230,9 @@ final class OAuthAuthenticationTest extends TestCase
 
                     private $netid;
 
+                    // Laravel reads the password when it logs the user in.
+                    private $password;
+
                     public function getKeyName()
                     {
                         return 'netid';
