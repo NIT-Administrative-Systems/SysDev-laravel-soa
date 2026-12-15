@@ -96,6 +96,54 @@ final class OAuthAuthenticationTest extends TestCase
         $response->assertRedirect('/login-oauth-redirect');
     }
 
+    public function test_exceptions_restart_flow_for_expired_authorization_code(): void
+    {
+        $errorResponse = $this->createStub(ResponseInterface::class);
+        $errorResponse->method('getStatusCode')->willReturn(400);
+
+        $exception = new ClientException(
+            '{"error":"invalid_grant","error_description":"AADSTS70008: The provided authorization code or refresh token has expired',
+            $this->createStub(RequestInterface::class),
+            $errorResponse
+        );
+
+        $this->app['router']->get('/login-oauth-redirect', function () {
+            //
+        })->name('login-oauth-redirect');
+
+        $this->app['router']->get(__FUNCTION__, function (Request $request) use ($exception) {
+            $driver = $this->createStub(AzureDriver::class);
+            $driver->method('user')->willThrowException($exception);
+
+            return $this->mock_controller($driver)->oauthCallback($request);
+        });
+
+        $response = $this->get(__FUNCTION__);
+        $response->assertRedirect('/login-oauth-redirect');
+    }
+
+    public function test_other_guzzle_400_errors_are_rethrown(): void
+    {
+        $errorResponse = $this->createStub(ResponseInterface::class);
+        $errorResponse->method('getStatusCode')->willReturn(400);
+
+        $exception = new ClientException(
+            '{"error":"invalid_grant","error_description":"AADSTS700082: The refresh token has expired due to inactivity.',
+            $this->createStub(RequestInterface::class),
+            $errorResponse
+        );
+
+        $this->app['router']->get(__FUNCTION__, function (Request $request) use ($exception) {
+            $driver = $this->createStub(AzureDriver::class);
+            $driver->method('user')->willThrowException($exception);
+
+            return $this->mock_controller($driver)->oauthCallback($request);
+        });
+
+        $response = $this->get(__FUNCTION__);
+        $this->assertSame($exception, $response->exception);
+    }
+
     public function test_unhandled_exceptions_are_rethrown(): void
     {
         $this->app['router']->get(__FUNCTION__, function (Request $request) {
@@ -181,6 +229,9 @@ final class OAuthAuthenticationTest extends TestCase
                     use Authenticatable;
 
                     private $netid;
+
+                    // Laravel reads the password when it logs the user in.
+                    private $password;
 
                     public function getKeyName()
                     {
