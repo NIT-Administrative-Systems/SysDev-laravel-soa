@@ -5,6 +5,7 @@ namespace Northwestern\SysDev\SOA\Auth\OAuth2\TokenVerifier\Contract;
 use Laravel\Socialite\Two\InvalidStateException;
 use Lcobucci\Clock\SystemClock;
 use Lcobucci\JWT\Encoding\JoseEncoder;
+use Lcobucci\JWT\Exception as JwtException;
 use Lcobucci\JWT\Token\Parser;
 use Lcobucci\JWT\UnencryptedToken;
 use Lcobucci\JWT\Validation\Constraint;
@@ -39,7 +40,12 @@ abstract class AbstractAzureTokenVerifier
         $parser = new Parser(new JoseEncoder());
         $validator = new Validator();
 
-        $token = $parser->parse($jwt);
+        try {
+            $token = $parser->parse($jwt);
+        } catch (JwtException $e) {
+            throw new InvalidStateException($e->getMessage());
+        }
+
         if (! ($token instanceof UnencryptedToken)) {
             $type = get_class($token);
             throw new InvalidStateException("Expected an UnencryptedToken, got {$type} instead.");

@@ -15,6 +15,7 @@ use Northwestern\SysDev\SOA\Auth\OAuth2\NorthwesternAzureProvider as AzureDriver
 use Northwestern\SysDev\SOA\Auth\WebSSOAuthentication;
 use Northwestern\SysDev\SOA\Providers\NuSoaServiceProvider;
 use Orchestra\Testbench\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 
@@ -68,6 +69,32 @@ final class OAuthAuthenticationTest extends TestCase
 
         $response = $this->get(__FUNCTION__);
         $response->assertRedirect('/login-oauth-redirect');
+    }
+
+    #[DataProvider('malformedIdTokenProvider')]
+    public function test_malformed_id_token_restarts_flow(string $idToken): void
+    {
+        $this->app['router']->get('/login-oauth-redirect', function () {
+            //
+        })->name('login-oauth-redirect');
+
+        $this->app['router']->post(__FUNCTION__, function (Request $request) {
+            $driver = new AzureDriver($request, 'client-id', 'client-secret', 'https://app.example.org/callback');
+
+            return $this->mock_controller($driver)->oauthCallback($request);
+        });
+
+        $response = $this->post(__FUNCTION__, ['id_token' => $idToken]);
+        $response->assertRedirect('/login-oauth-redirect');
+    }
+
+    public static function malformedIdTokenProvider(): array
+    {
+        return [
+            'not a JWT' => ['not-a-jwt'],
+            'missing the signature' => ['eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxIn0.'],
+            'invalid base64url' => ['!!!.???.***'],
+        ];
     }
 
     public function test_exceptions_restart_flow_for_guzzle_400_code(): void
